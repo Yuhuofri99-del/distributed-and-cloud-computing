@@ -48,6 +48,53 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def project_path(path: str | Path) -> str:
+    """Store project-owned files relative to this checkout."""
+    path = Path(path)
+    if path.is_relative_to(ROOT):
+        return path.relative_to(ROOT).as_posix()
+    resolved_artifacts = ARTIFACTS.resolve()
+    if path.is_relative_to(resolved_artifacts):
+        return (Path("artifacts") / path.relative_to(resolved_artifacts)).as_posix()
+    return str(path)
+
+
+def resolve_run_path(run_dir: Path, recorded_path: str | Path) -> Path:
+    """Open a run file from this checkout, including files recorded by older runs."""
+    path = Path(recorded_path)
+    resolved_run = run_dir.resolve()
+    if path.is_absolute() and not path.is_relative_to(resolved_run):
+        run_key = run_dir.relative_to(ROOT).parts
+        for parent in path.parents:
+            if parent.parts[-len(run_key):] == run_key:
+                path = run_dir / path.relative_to(parent)
+                break
+    resolved = (ROOT / path).resolve()
+    if not resolved.is_relative_to(resolved_run):
+        raise ValueError(f"Recorded file is outside Dagster run {run_dir.name}: {recorded_path}")
+    return resolved
+
+
+def asset_record(assets: dict) -> dict:
+    weights = assets["weights"]
+    dataset = assets["dataset"]
+    archive = dataset["archive"]
+    return {
+        **assets,
+        "weights": {**weights, "path": project_path(weights["path"])},
+        "dataset": {
+            **dataset,
+            "archive": {**archive, "path": project_path(archive["path"])},
+            "run_yaml": project_path(dataset["run_yaml"]),
+        },
+    }
+
+
+def training_record(measurement: dict) -> dict:
+    paths = {key: project_path(measurement[key]) for key in ("best_pt", "train_log", "results_csv")}
+    return {**measurement, **paths, "assets": asset_record(measurement["assets"])}
+
+
 def fetch_asset(url: str, filename: str, size: int, logger: logging.Logger) -> dict:
     path = ASSETS / filename
     cache_hit = path.is_file() and path.stat().st_size == size
@@ -84,11 +131,13 @@ def prepare_assets(source_yaml: Path, run_dir: Path, yaml, logger: logging.Logge
 
     dataset = yaml.load(source_yaml)
     dataset.pop("download", None)
-    dataset["path"] = str(dataset_dir)
+    # With no "path" key, the pinned Ultralytics resolves splits from the YAML's directory.
+    dataset.pop("path", None)
     for split in ("train", "val"):
         image_dir = dataset_dir / dataset[split]
         if len(list(image_dir.glob("*.jpg"))) != 128:
             raise RuntimeError(f"Expected 128 COCO128 images in {image_dir}.")
+        dataset[split] = os.path.relpath(image_dir.resolve(), run_dir)
     if not (dataset_dir / "labels" / "train2017").is_dir():
         raise RuntimeError(f"Missing COCO128 labels in {dataset_dir}.")
     run_yaml = run_dir / "coco128.yaml"
@@ -153,6 +202,7 @@ def prepare_training_run(runs_dir: Path = ARTIFACTS / "runs") -> dict:
     os.environ.setdefault("YOLO_AUTOINSTALL", "false")
     from ultralytics.utils import LOGGER, ROOT as ULTRALYTICS_ROOT, YAML
 
+    runs_dir = runs_dir.resolve()
     runs_dir.mkdir(parents=True, exist_ok=True)
     run_dir = Path(mkdtemp(prefix="yolov8n-", dir=runs_dir))
     started_at = perf_counter()
@@ -171,7 +221,7 @@ def train_yolo(config: TrainingConfig = TrainingConfig(), *, prepared_run: dict 
 
     if prepared_run is None:
         prepared_run = prepare_training_run()
-    run_dir = Path(prepared_run["run_dir"])
+    run_dir = ROOT / prepared_run["run_dir"]
     prepared = prepared_run["assets"]
     from ultralytics import YOLO, settings
     from ultralytics.utils import LOGGER
@@ -183,7 +233,7 @@ def train_yolo(config: TrainingConfig = TrainingConfig(), *, prepared_run: dict 
     try:
         LOGGER.info("Run directory: %s", run_dir)
         preparation_started = perf_counter()
-        model = YOLO(prepared["weights"]["path"])
+        model = YOLO(str(ROOT / prepared["weights"]["path"]))
         prepare_seconds = prepared_run["seconds"] + (perf_counter() - preparation_started)
         LOGGER.info("Asset preparation: %.3f seconds", prepare_seconds)
 
@@ -194,7 +244,7 @@ def train_yolo(config: TrainingConfig = TrainingConfig(), *, prepared_run: dict 
         train_started = perf_counter()
         result = model.train(
             **asdict(config),
-            data=prepared["dataset"]["run_yaml"],
+            data=str(ROOT / prepared["dataset"]["run_yaml"]),
             project=str(run_dir.parent),
             name=run_dir.name,
             exist_ok=True,
@@ -233,9 +283,9 @@ def train_yolo(config: TrainingConfig = TrainingConfig(), *, prepared_run: dict 
                     measurement["epoch_seconds"], train_total_seconds,
                     measurement["peak_allocated_mib"], measurement["mAP50"])
         measurement["oom_messages"] = [
-            line for line in log_path.read_text().splitlines() if "out of memory" in line.lower()
+            line for line in log_path.read_text(encoding="utf-8").splitlines() if "out of memory" in line.lower()
         ]
-        write_json(run_dir / "benchmark.json", measurement)
+        write_json(run_dir / "benchmark.json", training_record(measurement))
         return measurement
     except Exception:
         LOGGER.exception("Training run failed in %s", run_dir)
@@ -253,8 +303,8 @@ def main() -> None:
     parser.add_argument("--amp", action="store_true", help="Enable mixed precision and its Ultralytics checks.")
     args = parser.parse_args()
     measurement = train_yolo(TrainingConfig(**vars(args)))
-    measurement["command"] = shlex.join([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
-    write_json(ROOT / "evidence" / "benchmark.json", measurement)
+    measurement["command"] = shlex.join([project_path(sys.executable), project_path(__file__), *sys.argv[1:]])
+    write_json(ROOT / "evidence" / "benchmark.json", training_record(measurement))
     print("Benchmark saved to evidence/benchmark.json")
 
 

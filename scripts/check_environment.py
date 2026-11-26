@@ -53,7 +53,7 @@ def check_host() -> None:
 
 def check_python() -> None:
     print(f"Python: {platform.python_version()} ({sys.executable})")
-    if sys.version_info[:2] != (3, 10) or Path(sys.prefix) != PROJECT_ROOT / ".venv":
+    if sys.version_info[:2] != (3, 10) or Path(sys.prefix).resolve() != (PROJECT_ROOT / ".venv").resolve():
         raise RuntimeError("Run this check with the project's Python 3.10 .venv.")
     check_command(sys.executable, "-m", "pip", "check")
 

@@ -11,7 +11,19 @@ from urllib.parse import urlsplit
 
 from dagster import DagsterInstance, Definitions, Failure, OpExecutionContext, in_process_executor, job, op
 
-from train_yolo import ARTIFACTS, ROOT, TrainingConfig, prepare_training_run, sha256, train_yolo, write_json
+from train_yolo import (
+    ARTIFACTS,
+    ROOT,
+    TrainingConfig,
+    asset_record,
+    prepare_training_run,
+    project_path,
+    resolve_run_path,
+    sha256,
+    train_yolo,
+    training_record,
+    write_json,
+)
 
 
 PROJECT = "YOLO-MLOps-Experiment"
@@ -23,7 +35,7 @@ REPORT = ROOT / "evidence" / "smoke.md"
 
 def read_run(run_id: str) -> dict:
     state_file = RUNS / run_id / "state.json"
-    return json.loads(state_file.read_text()) if state_file.exists() else {}
+    return json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
 
 
 def record_run(run_id: str, **fields) -> None:
@@ -33,7 +45,11 @@ def record_run(run_id: str, **fields) -> None:
 @op
 def prepare_data(context: OpExecutionContext) -> dict:
     prepared = prepare_training_run(RUNS / context.run_id)
-    record_run(context.run_id, prepared=prepared)
+    record_run(context.run_id, prepared={
+        **prepared,
+        "run_dir": project_path(prepared["run_dir"]),
+        "assets": asset_record(prepared["assets"]),
+    })
     context.log.info("COCO128 and initial YOLOv8n weights are ready.")
     return prepared
 
@@ -41,7 +57,7 @@ def prepare_data(context: OpExecutionContext) -> dict:
 @op
 def train_and_evaluate(context: OpExecutionContext, prepared: dict) -> dict:
     result = train_yolo(TrainingConfig(), prepared_run=prepared)
-    record_run(context.run_id, training=result, training_sha256=sha256(Path(result["best_pt"])))
+    record_run(context.run_id, training=training_record(result), training_sha256=sha256(Path(result["best_pt"])))
     context.log.info(f"GPU training completed. mAP50: {result['mAP50']:.6f}.")
     return result
 
@@ -125,11 +141,11 @@ def publish(run_id: str, training: dict, remote: dict) -> None:
         destination = RUNS / run_id / "clearml-download"
         destination.mkdir(parents=True, exist_ok=True)
         path = StorageManager.download_file(artifact.url, str(destination), overwrite=True, silence_errors=True)
-        if not path or not Path(path).resolve().is_relative_to(destination):
+        if not path or not Path(path).resolve().is_relative_to(destination.resolve()):
             raise RuntimeError("ClearML did not write the artifact into the run download directory.")
         downloaded = Path(path).replace(destination / "best.pt")
         downloaded_hash = sha256(downloaded)
-        set_status(step="verify_sha256", download_path=str(downloaded), downloaded_sha256=downloaded_hash)
+        set_status(step="verify_sha256", download_path=project_path(downloaded), downloaded_sha256=downloaded_hash)
         if downloaded_hash != read_run(run_id)["training_sha256"]:
             raise RuntimeError("The downloaded artifact hash differs from the training checkpoint.")
         set_status(step="complete_task", sha256_verified=True)
@@ -172,13 +188,14 @@ def yolo_mlops_smoke():
 defs = Definitions(jobs=[yolo_mlops_smoke])
 
 
-def local_link(label: str, path: str | Path) -> str:
-    relative = Path(path).relative_to(ROOT)
+def local_link(label: str, run_dir: Path, path: str) -> str:
+    relative = project_path(resolve_run_path(run_dir, path))
     return f"[{label}](<../{relative}>)"
 
 
 def write_report(run_id: str, success: bool) -> None:
     run = read_run(run_id)
+    run_dir = RUNS / run_id
     training = run.get("training")
     remote = run.get("remote", {})
     lines = [
@@ -198,13 +215,14 @@ def write_report(run_id: str, success: bool) -> None:
             f"- 数据和权重准备 {training['prepare_seconds']:.3f} 秒，单轮 {training['epoch_seconds']:.3f} 秒，"
             f"`train()` 总计 {training['train_total_seconds']:.3f} 秒",
             f"- 本地训练权重 SHA-256：`{run['training_sha256']}`",
-            f"- {local_link('本地 best.pt', training['best_pt'])} · {local_link('训练日志', training['train_log'])}",
+            f"- {local_link('本地 best.pt', run_dir, training['best_pt'])} · "
+            f"{local_link('训练日志', run_dir, training['train_log'])}",
         ])
     if "download_path" in remote:
         lines.extend([
             f"- 远端下载权重 SHA-256：`{remote['downloaded_sha256']}`",
             f"- 权重哈希校验：**{'一致' if remote.get('sha256_verified') else '未通过'}**",
-            f"- {local_link('本次从 ClearML 下载的权重', remote['download_path'])}",
+            f"- {local_link('本次从 ClearML 下载的权重', run_dir, remote['download_path'])}",
         ])
     if remote.get("metrics_verified"):
         lines.append("- 已从 ClearML 读回训练参数、mAP50 和耗时。")
@@ -220,7 +238,7 @@ def write_report(run_id: str, success: bool) -> None:
         "",
         "## 查看 Dagster 运行",
         "",
-        "在项目 `work` 目录启动本地界面。",
+        "从项目根目录启动本地界面。",
         "",
         "```bash",
         'DAGSTER_HOME="$PWD/artifacts/dagster-home" .venv/bin/dagster dev -m dagster_smoke -a defs -h 127.0.0.1 -p 3000',

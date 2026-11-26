@@ -26,7 +26,7 @@ class YoloService:
 
         settings.update({"clearml": False, "sync": False})
         torch.set_num_threads(2)
-        self.provenance = json.loads((BUNDLE / "model_manifest.json").read_text())
+        self.provenance = json.loads((BUNDLE / "model_manifest.json").read_text(encoding="utf-8"))
         weights = BUNDLE / "model" / "best.pt"
         with weights.open("rb") as source:
             digest = hashlib.sha256(source.read()).hexdigest()

@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from shutil import copyfile
 
-from train_yolo import ARTIFACTS, ROOT, sha256, write_json
+from train_yolo import ARTIFACTS, ROOT, resolve_run_path, sha256, write_json
 
 
 def prepare_bento() -> Path:
@@ -16,17 +16,22 @@ def prepare_bento() -> Path:
 
     run_id = run_match[1]
     run_dir = ARTIFACTS / "dagster-runs" / run_id
-    state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
-    remote = state["remote"]
+    state_file = run_dir / "state.json"
+    if not state_file.is_file():
+        raise FileNotFoundError(f"Dagster run {run_id} is missing in this checkout. Run dagster_smoke.py first.")
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    remote = state.get("remote", {})
+    if remote.get("step") != "verified" or not remote.get("sha256_verified") or remote.get("artifact") != "best_model":
+        raise RuntimeError(f"Dagster run {run_id} has no verified ClearML checkpoint.")
+
     digest = state["training_sha256"]
-    downloaded = Path(remote["download_path"]).resolve()
-    original = Path(state["training"]["best_pt"]).resolve()
+    downloaded = resolve_run_path(run_dir, remote["download_path"])
+    original = resolve_run_path(run_dir, state["training"]["best_pt"])
     if (
-        remote["step"] != "verified"
-        or not remote["sha256_verified"]
-        or remote["artifact"] != "best_model"
-        or downloaded == original
-        or not downloaded.is_relative_to(run_dir / "clearml-download")
+        downloaded == original
+        or not downloaded.is_relative_to((run_dir / "clearml-download").resolve())
+        or not downloaded.is_file()
+        or not original.is_file()
         or sha256(downloaded) != digest
         or sha256(original) != digest
         or remote["downloaded_sha256"] != digest

@@ -19,7 +19,7 @@
 
 ## 查看 Dagster 运行
 
-在项目 `work` 目录启动本地界面。
+从项目根目录启动本地界面。
 
 ```bash
 DAGSTER_HOME="$PWD/artifacts/dagster-home" .venv/bin/dagster dev -m dagster_smoke -a defs -h 127.0.0.1 -p 3000
@@ -38,7 +38,7 @@ DAGSTER_HOME="$PWD/artifacts/dagster-home" .venv/bin/dagster dev -m dagster_smok
 - 容器实测使用 Python `3.10.22`、PyTorch `2.7.1+cpu`、torchvision `0.22.1+cpu` 和 Ultralytics `8.3.235`。
 - 已核对镜像的项目文件清单和容器挂载。模型、服务和来源清单在镜像内，凭证、数据集和训练日志保留在项目环境中。
 
-在两个服务就绪时，从 `work` 目录复跑以下请求。完整的安装、训练和镜像启动命令见 [README](../README.md)，两份实际响应见 [predict.json](predict.json)。
+两个服务就绪后，从项目根目录复跑以下请求。这些命令对应本次验收的运行与容器，复现新运行时按 README 使用新 Run ID 和标签。 [README](../README.md) · [本次实际响应](predict.json)
 
 ```bash
 .venv/bin/python -m deploy.smoke_predict local --run-id d6a25e29-6107-4d20-830d-0a4152a275db

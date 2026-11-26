@@ -76,7 +76,8 @@ def main() -> None:
     parser.add_argument("--container-name")
     args = parser.parse_args()
 
-    model = json.loads((ARTIFACTS / "bento-build" / args.run_id / "model_manifest.json").read_text())
+    manifest = ARTIFACTS / "bento-build" / args.run_id / "model_manifest.json"
+    model = json.loads(manifest.read_text(encoding="utf-8"))
     if args.target == "container" and (not args.container_name or not args.bento_tag):
         parser.error("Container mode requires --container-name and --bento-tag.")
     sample = Path(find_spec("ultralytics").origin).parent / "assets" / "bus.jpg"
@@ -89,7 +90,7 @@ def main() -> None:
     if args.target == "local":
         evidence = {"model": model, "sample": sample_info, "local": result}
     else:
-        evidence = json.loads(RECORD.read_text())
+        evidence = json.loads(RECORD.read_text(encoding="utf-8"))
         if evidence["model"] != model or evidence["sample"] != sample_info:
             raise RuntimeError("The previous local test used a different model or sample.")
         runtime = result["response"]["runtime"]
