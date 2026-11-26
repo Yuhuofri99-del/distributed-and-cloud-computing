@@ -1,0 +1,5 @@
+bentoml==1.4.29
+pillow==12.3.0
+ultralytics==8.3.235
+torch @ https://download.pytorch.org/whl/cpu/torch-2.7.1%2Bcpu-cp310-cp310-manylinux_2_28_x86_64.whl
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.22.1%2Bcpu-cp310-cp310-manylinux_2_28_x86_64.whl

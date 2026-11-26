@@ -1,0 +1,30 @@
+[project]
+name = "yolo-mlops-lab"
+version = "0.1.0"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "bentoml==1.4.29",
+    "clearml==2.0.2",
+    "dagster==1.11.16",
+    "dagster-webserver==1.11.16",
+    "torch==2.7.1+cu128",
+    "torchvision==0.22.1+cu128",
+    "ultralytics==8.3.235",
+]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

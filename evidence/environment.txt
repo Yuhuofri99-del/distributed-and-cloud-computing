@@ -1,0 +1,48 @@
+Verify installed dependencies against uv.lock
+Would use project environment at: .venv
+Resolved 156 packages in 1ms
+Checked 153 packages in 1ms
+Would make no changes
+OS: Ubuntu 24.04.5 LTS
+Kernel: 6.18.33.2-microsoft-standard-WSL2
+WSL distribution: Ubuntu-24.04
+CPUs available: 32
+Linux memory: 15884 MiB
+Project filesystem free: 924.4 GiB
+Windows C: filesystem free: 210.6 GiB
+$ nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv
+name, compute_cap, driver_version, memory.total [MiB]
+NVIDIA GeForce RTX 5060 Laptop GPU, 12.0, 581.29, 8151 MiB
+$ docker version --format '{{.Server.Version}}'
+29.8.0
+$ docker compose version
+Docker Compose version v5.5.1
+Python: 3.10.22 (/home/vollerei/Homework/分布式与云计算/work/.venv/bin/python)
+$ '/home/vollerei/Homework/分布式与云计算/work/.venv/bin/python' -m pip check
+No broken requirements found.
+Installed packages and imports:
+  torch==2.7.1+cu128: import PASS
+  torchvision==0.22.1+cu128: import PASS
+Creating new Ultralytics Settings v0.0.6 file ✅ 
+View Ultralytics Settings with 'yolo settings' or at '/tmp/mlops-ultralytics-ftgpe_8i/Ultralytics/settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/quickstart/#ultralytics-settings.
+  ultralytics==8.3.235: import PASS
+  dagster==1.11.16: import PASS
+  dagster-webserver==1.11.16: import PASS
+  clearml==2.0.2: import PASS
+  bentoml==1.4.29: import PASS
+PyTorch CUDA build: 12.8
+CUDA device: NVIDIA GeForce RTX 5060 Laptop GPU
+Compute capability: (12, 0)
+Compiled architectures: sm_75, sm_80, sm_86, sm_90, sm_100, sm_120, compute_120
+CUDA tensor sum (synchronized and read back): 524800 PASS
+torchvision CUDA NMS (synchronized and read back): [0, 2] PASS
+Environment checks passed.
+usage: clearml-init [-h] [--file FILE]
+
+ClearML configuration wizard
+
+options:
+  -h, --help            show this help message and exit
+  --file FILE, -F FILE  Target configuration file path (default is
+                        /home/vollerei/clearml.conf)

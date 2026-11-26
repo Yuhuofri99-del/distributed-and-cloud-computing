@@ -1,0 +1,16 @@
+service: "service:YoloService"
+include:
+  - "service.py"
+  - "model_manifest.json"
+  - "model/best.pt"
+python:
+  requirements_txt: "requirements.cpu.txt"
+  lock_packages: false
+docker:
+  distro: debian
+  python_version: "3.10"
+  system_packages:
+    - "libgl1"
+    - "libglib2.0-0"
+  env:
+    BENTOML_DO_NOT_TRACK: "true"

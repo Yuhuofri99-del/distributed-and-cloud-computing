@@ -1,0 +1,188 @@
+{
+  "model": {
+    "id": "yolov8n:94c758d0219b4a8882a89ba2666a00a5:best_model",
+    "dagster_run_id": "d6a25e29-6107-4d20-830d-0a4152a275db",
+    "clearml_task_id": "94c758d0219b4a8882a89ba2666a00a5",
+    "clearml_artifact": "best_model",
+    "weights_sha256": "231e7464fdd0271214c6654c8d7a57a1c8a0674646bc8903dcfd3daa34498296"
+  },
+  "sample": {
+    "filename": "bus.jpg",
+    "sha256": "c02019c4979c191eb739ddd944445ef408dad5679acab6fd520ef9d434bfbc63",
+    "source": "https://github.com/ultralytics/ultralytics/blob/v8.3.235/ultralytics/assets/bus.jpg"
+  },
+  "local": {
+    "url": "http://127.0.0.1:3001/predict",
+    "http_status": 200,
+    "response": {
+      "model": {
+        "id": "yolov8n:94c758d0219b4a8882a89ba2666a00a5:best_model",
+        "dagster_run_id": "d6a25e29-6107-4d20-830d-0a4152a275db",
+        "clearml_task_id": "94c758d0219b4a8882a89ba2666a00a5",
+        "clearml_artifact": "best_model",
+        "weights_sha256": "231e7464fdd0271214c6654c8d7a57a1c8a0674646bc8903dcfd3daa34498296"
+      },
+      "device": "cpu",
+      "runtime": {
+        "python": "3.10.22",
+        "bentoml": "1.4.29",
+        "torch": "2.7.1+cu128",
+        "torchvision": "0.22.1+cu128",
+        "ultralytics": "8.3.235",
+        "torch_cuda_build": "12.8"
+      },
+      "image": {
+        "width": 810,
+        "height": 1080
+      },
+      "detections": [
+        {
+          "class_id": 5,
+          "class_name": "bus",
+          "confidence": 0.8817663192749023,
+          "bbox_xyxy": [
+            21.84130096435547,
+            228.43003845214844,
+            796.8604736328125,
+            756.11474609375
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.8500944375991821,
+          "bbox_xyxy": [
+            48.880645751953125,
+            397.7046203613281,
+            245.5791473388672,
+            902.9962158203125
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.8366947770118713,
+          "bbox_xyxy": [
+            669.34130859375,
+            390.87646484375,
+            809.8712158203125,
+            876.77294921875
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.7762879729270935,
+          "bbox_xyxy": [
+            218.5948486328125,
+            404.7210388183594,
+            346.0755615234375,
+            859.3898315429688
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.29821184277534485,
+          "bbox_xyxy": [
+            0.0,
+            550.49658203125,
+            62.8056755065918,
+            874.8865356445312
+          ]
+        }
+      ]
+    }
+  },
+  "bento_tag": "yolov8n_cpu:run-d6a25e29-cpu1",
+  "docker_image": {
+    "tag": "yolov8n_cpu:run-d6a25e29-cpu1",
+    "id": "sha256:c72b0a1c6a1211ce8130b19e092e35f2926f8eae75b4dfed4796f04da05877df",
+    "container": "yolo-mlops-cpu-d6a25e29",
+    "binding": "127.0.0.1:3002->3000/tcp"
+  },
+  "container": {
+    "url": "http://127.0.0.1:3002/predict",
+    "http_status": 200,
+    "response": {
+      "model": {
+        "id": "yolov8n:94c758d0219b4a8882a89ba2666a00a5:best_model",
+        "dagster_run_id": "d6a25e29-6107-4d20-830d-0a4152a275db",
+        "clearml_task_id": "94c758d0219b4a8882a89ba2666a00a5",
+        "clearml_artifact": "best_model",
+        "weights_sha256": "231e7464fdd0271214c6654c8d7a57a1c8a0674646bc8903dcfd3daa34498296"
+      },
+      "device": "cpu",
+      "runtime": {
+        "python": "3.10.22",
+        "bentoml": "1.4.29",
+        "torch": "2.7.1+cpu",
+        "torchvision": "0.22.1+cpu",
+        "ultralytics": "8.3.235",
+        "torch_cuda_build": null
+      },
+      "image": {
+        "width": 810,
+        "height": 1080
+      },
+      "detections": [
+        {
+          "class_id": 5,
+          "class_name": "bus",
+          "confidence": 0.8817663192749023,
+          "bbox_xyxy": [
+            21.84130096435547,
+            228.43003845214844,
+            796.8604736328125,
+            756.11474609375
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.8500944375991821,
+          "bbox_xyxy": [
+            48.880645751953125,
+            397.7046203613281,
+            245.5791473388672,
+            902.9962158203125
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.8366947770118713,
+          "bbox_xyxy": [
+            669.34130859375,
+            390.87646484375,
+            809.8712158203125,
+            876.77294921875
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.7762879729270935,
+          "bbox_xyxy": [
+            218.5948486328125,
+            404.7210388183594,
+            346.0755615234375,
+            859.3898315429688
+          ]
+        },
+        {
+          "class_id": 0,
+          "class_name": "person",
+          "confidence": 0.29821184277534485,
+          "bbox_xyxy": [
+            0.0,
+            550.49658203125,
+            62.8056755065918,
+            874.8865356445312
+          ]
+        }
+      ]
+    }
+  },
+  "comparison": "matched (confidence ≤ 0.0001; box coordinates ≤ 0.1 px)"
+}
